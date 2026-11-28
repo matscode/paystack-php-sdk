@@ -3,7 +3,6 @@
 namespace Matscode\Paystack;
 
 use JsonException as PhpJsonException;
-use Matscode\Paystack\Enums\WebhookEvent;
 use Matscode\Paystack\Exceptions\InvalidSignatureException;
 use Matscode\Paystack\Exceptions\InvalidWebhookPayloadException;
 use Matscode\Paystack\Exceptions\JsonException;
@@ -21,7 +20,6 @@ final class Webhook
 
     private string $rawBody = '';
     private string $eventName = '';
-    private ?WebhookEvent $webhookEventObject = null;
     private ?int $eventTimestamp = null;
     private stdClass $payloadObject;
     private stdClass $dataObject;
@@ -74,14 +72,8 @@ final class Webhook
             throw new InvalidWebhookPayloadException('Webhook payload must contain event and data.');
         }
 
-        $matchedEvent = WebhookEvent::tryFrom($event);
-        if ($matchedEvent === null) {
-            throw new InvalidWebhookPayloadException("Unknown Paystack webhook event: {$event}");
-        }
-
         $this->rawBody = $body;
         $this->eventName = $event;
-        $this->webhookEventObject = $matchedEvent;
         $this->eventTimestamp = $timestamp;
         $this->payloadObject = $decoded;
         $this->dataObject = $decoded->data;
@@ -92,11 +84,6 @@ final class Webhook
     public function event(): string
     {
         return $this->eventName;
-    }
-
-    public function webhookEvent(): ?WebhookEvent
-    {
-        return $this->webhookEventObject;
     }
 
     public function timestamp(): ?int
@@ -257,10 +244,18 @@ final class Webhook
             'x-paystack-signature' => '',
         ];
 
-        $targets = ['paystack-signature', 'x-paystack-signature'];
+        $source = $headers;
+        if ($source === null && function_exists('getallheaders')) {
+            $allHeaders = getallheaders();
+            if (is_array($allHeaders)) {
+                $source = $allHeaders;
+            }
+        }
 
-        if ($headers !== null) {
-            foreach ($headers as $key => $value) {
+        if ($source !== null) {
+            $targets = ['paystack-signature', 'x-paystack-signature'];
+
+            foreach ($source as $key => $value) {
                 if (! is_string($key) && ! is_int($key)) {
                     continue;
                 }
@@ -285,37 +280,6 @@ final class Webhook
             }
 
             return $result;
-        }
-
-        if (function_exists('getallheaders')) {
-            $allHeaders = getallheaders();
-            if (is_array($allHeaders)) {
-                foreach ($allHeaders as $key => $value) {
-                    if (! is_string($key) && ! is_int($key)) {
-                        continue;
-                    }
-
-                    $lowerKey = strtolower((string) $key);
-                    if (! in_array($lowerKey, $targets, true)) {
-                        continue;
-                    }
-
-                    if (is_array($value)) {
-                        $parts = array_values(array_filter(
-                            array_map(
-                                static fn ($item) => is_scalar($item) ? trim((string) $item) : '',
-                                $value,
-                            ),
-                            static fn ($item) => $item !== '',
-                        ));
-                        $result[$lowerKey] = implode(', ', $parts);
-                    } elseif (is_scalar($value)) {
-                        $result[$lowerKey] = trim((string) $value);
-                    }
-                }
-
-                return $result;
-            }
         }
 
         $serverMap = [

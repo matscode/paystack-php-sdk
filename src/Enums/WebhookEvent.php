@@ -2,6 +2,9 @@
 
 namespace Matscode\Paystack\Enums;
 
+/**
+ * Paystack webhook event names.
+ */
 enum WebhookEvent: string
 {
     case CHARGE_DISPUTE_CREATE = 'charge.dispute.create';
