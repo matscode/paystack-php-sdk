@@ -26,7 +26,7 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Matscode\\Paystack\\Tests\\": "tests/"
+      "Matscode\\Paystack\\Tests\\": "tests/" 
     }
   },
   "config": {

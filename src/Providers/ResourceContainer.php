@@ -19,12 +19,10 @@ class ResourceContainer
     public function __get(string $name)
     {
         $newSegments = array_merge($this->segments, [$name]);
-        
-        // Build PascalCase class name from segments (e.g. customer -> billing -> card becomes Customer\Billing\Card)
+
         $studlySegments = array_map('ucfirst', $newSegments);
         $class = 'Matscode\\Paystack\\Resources\\' . implode('\\', $studlySegments);
 
-        // If a concrete BaseResource exists at this depth, instantiate it
         if (class_exists($class)) {
             $reflection = new \ReflectionClass($class);
             if ($reflection->isInstantiable() && is_subclass_of($class, BaseResource::class)) {
@@ -32,7 +30,6 @@ class ResourceContainer
             }
         }
 
-        // Otherwise, continue nesting deeper
         return new self($this->httpClient, $newSegments);
     }
 }

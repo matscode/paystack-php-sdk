@@ -16,6 +16,8 @@ abstract class PaystackResourceProvider
 
     public function __get(string $name)
     {
-        return new ResourceContainer($this->HTTPClient, [$name]);
+        $container = new ResourceContainer($this->HTTPClient, []);
+
+        return $container->{$name};
     }
 }
