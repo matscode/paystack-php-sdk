@@ -1,6 +1,6 @@
-# Paystack PHP SDK  &nbsp;&nbsp;  [![aislop](https://badges.scanaislop.com/score/matscode/paystack-php-sdk.svg)](https://scanaislop.com/matscode/paystack-php-sdk)
+# Paystack PHP SDK      [![aislop](https://badges.scanaislop.com/score/matscode/paystack-php-sdk.svg)](https://scanaislop.com/matscode/paystack-php-sdk)
 
-### [Full Documentation]( https://matscode.github.io/paystack-php-sdk )
+### [Full Documentation](https://paystack-php.matsco.de/)
 
 For version 1 of this SDK, visit [matscode/paystack](https://github.com/matscode/paystack).
 
@@ -9,6 +9,7 @@ For version 1 of this SDK, visit [matscode/paystack](https://github.com/matscode
 - **Plan** (`Create`, `List`, `Fetch`, `Update`)
 - **Subscription** (`Create`, `List`, `Fetch`, `Disable`, `Enable`)
 - **Miscellaneous** (`Bank`, `Country`, `Card`)
+- **Webhook** (`handleRequest`, `WebhookEvent`, `idempotencyKey`, `success`, `failure`)
 
 ### Resource roadmap
 More resources would be added in time
@@ -22,8 +23,8 @@ Development is actively ongoing while releases are Stable.
 If you find a BUG/Security Issue, do be kind to open an issue or [contact me](https://matsco.de).
 
 ## Requirements
- - GuzzleHttp
- - PHP 7.4+ / 8.x
+- GuzzleHttp
+- PHP 7.4+ / 8.x
 
 ## Installation
 ``` bash
@@ -34,9 +35,9 @@ composer require matscode/paystack-php-sdk
 - Download the archive
 - Extract into your project
 - And lastly
-    ``` php
-    require_once __DIR__ . "/vendor/autoload.php";
-    ```
+``` php
+require_once __DIR__ . "/vendor/autoload.php";
+```
 
 ## Initialize Paystack SDK
 ``` php
@@ -170,6 +171,39 @@ $subscription = $Paystack->subscription->fetch('SUB_xxxxxx');
 $Paystack->subscription->disable(['code' => 'SUB_xxxxxx', 'token' => 'SUB_tokenxxx']);
 $Paystack->subscription->enable(['code' => 'SUB_xxxxxx', 'token' => 'SUB_tokenxxx']);
 ```
+
+---
+
+## Webhook
+
+Verify incoming Paystack webhook requests, parse payloads, generate idempotency keys, and send JSON responses without framework dependencies.
+
+```php
+use Matscode\Paystack\Enums\WebhookEvent;
+use Matscode\Paystack\Exceptions\InvalidSignatureException;
+use Matscode\Paystack\Exceptions\InvalidWebhookPayloadException;
+use Matscode\Paystack\Exceptions\JsonException;
+use Matscode\Paystack\Webhook;
+
+$webhook = new Webhook('whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
+
+try {
+    $webhook->handleRequest();
+
+    match ($webhook->event()) {
+        WebhookEvent::CHARGE_SUCCESS->value => handleChargeSuccess($webhook->data()),
+        default => null,
+    };
+
+    return $webhook->success();
+} catch (InvalidSignatureException $e) {
+    return $webhook->failure('Invalid signature', 401);
+} catch (InvalidWebhookPayloadException | JsonException $e) {
+    return $webhook->failure('Invalid webhook payload', 400);
+}
+```
+
+See the [Webhook Documentation](https://paystack-php.matsco.de/docs/webhook) for secret rotation, legacy signature support, tolerance settings, and full payload/response details.
 
 ---
 

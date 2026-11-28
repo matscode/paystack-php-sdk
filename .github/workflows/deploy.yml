@@ -36,5 +36,6 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.ACCESS_TOKEN }}
-          publish_dir: ./docs
+          publish_dir: ./website/build
+          cname: paystack-php.matsco.de
           commit_message: "docs: automatic update via GitHub Actions"
