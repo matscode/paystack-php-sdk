@@ -13,3 +13,4 @@ This file contains links to documentation sections following the llmstxt.org sta
 - [Plan Resource - Paystack PHP SDK](https://paystack-php.matsco.de/docs/resources/plan): Create, list, fetch, and update recurring billing plans using the Paystack PHP SDK.
 - [Subscription Resource - Paystack PHP SDK](https://paystack-php.matsco.de/docs/resources/subscription): Create, list, fetch, enable, and disable customer subscriptions using the Paystack PHP SDK.
 - [Transaction Resource - Paystack PHP SDK](https://paystack-php.matsco.de/docs/resources/transaction): Initialize payments, verify transaction statuses, and retrieve transaction history using the Paystack PHP SDK.
+- [Webhook](https://paystack-php.matsco.de/docs/webhook): `Matscode\Paystack\Webhook` verifies incoming Paystack webhook signatures, decodes payloads, exposes event and data accessors, generates idempotenc...
