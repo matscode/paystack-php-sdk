@@ -9,10 +9,10 @@ final class Helpers
      * Parse response PSR7 stream to Obj
      *
      * @param $jsonString
-     * @return \StdClass
+     * @return \stdClass
      * @throws JsonException
      */
-    public static function JSONStringToObj($jsonString): \StdClass
+    public static function JSONStringToObj($jsonString): \stdClass
     {
         return self::parseJSON((string)$jsonString);
     }
@@ -25,12 +25,12 @@ final class Helpers
      *
      * @throws JsonException
      */
-    public static function parseJSON(string $string, bool $asObject = true): \stdClass
-    {
+    public static function parseJSON(string $string, bool $asObject = true): \stdClass|array
+{
         if (!$string) {
-            return json_decode('{}', !$asObject, 4);
+            return $asObject ? new \stdClass() : [];
         }
-        // limit json string parse depth
+
         $decodedJson = json_decode($string, !$asObject, 16);
 
         // see if json parsed successfully

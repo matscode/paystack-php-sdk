@@ -47,8 +47,10 @@ $paystack = new Paystack('sk_test_your_secret_key');
 ```
 
 :::danger[Keep Your Secret Key Safe]
-Never expose your Paystack secret key (`sk_live_...`) in frontend client-side code or public repositories. Always load it from environment variables (e.g., `$_ENV['PAYSTACK_SECRET_KEY']`) on your backend server. :::  ## SDK Architecture  Resources are accessed directly as properties on the `$paystack` instance, mirroring the SDK's directory and namespace layout
+Never expose your Paystack secret key (`sk_live_...`) in frontend client-side code or public repositories. Always load it from environment variables (e.g., `$_ENV['PAYSTACK_SECRET_KEY']`) on your backend server.
 :::
+
+## SDK Architecture  Resources are accessed directly as properties on the `$paystack` instance, mirroring the SDK's directory and namespace layout
 
 | Category | Property Access | Available Methods |
 | :--- | :--- | :--- |
