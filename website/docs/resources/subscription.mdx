@@ -70,25 +70,44 @@ The customer must already have a reusable card authorization on your integration
 
 Retrieve a paginated list of subscriptions on your integration. `list()` accepts `$numberOfRecords` (default `50`), `$page` (default `1`), and an optional `$otherOptions` array for extra query filters.
 
-```php
-$response = $paystack->subscription->list(20, 1, [
-    'customer' => 1173,
-    'plan' => 28,
-]);
+<Tabs>
+    <TabItem default label="Filter by Customer & Plan" value="filter">
 
-// Print each subscription code and status for a quick admin overview
-foreach ($response->data as $subscription) {
-    echo $subscription->subscription_code . ' - ' . $subscription->status . PHP_EOL;
-}
+        ```php
+        // Look up a specific customer's subscription to one plan - usually one subscription item would be returned because paystack dedupe subscriptions on plan
+        $response = $paystack->subscription->list(5, 1, [
+        'customer' => 'customer@example.com',
+        'plan' => 28,
+        ]);
 
-echo 'Total matching subscriptions: ' . $response->meta->total . PHP_EOL;
-```
+        if ($response->status && count($response->data) > 0) {
+            $subscription = $response->data[0];
+            $isActive = $subscription->status === 'active';
+        }
+        ```
+
+    </TabItem>
+    <TabItem label="Paginated Overview" value="paginated">
+
+        ```php
+        $response = $paystack->subscription->list(20, 1);
+
+        // List subscription codes and statuses for a support or billing check
+        foreach ($response->data as $subscription) {
+            echo $subscription->subscription_code . ' (' . $subscription->status . ')' . PHP_EOL;
+        }
+
+        echo 'Total matching subscriptions: ' . $response->meta->total . PHP_EOL;
+        ```
+
+    </TabItem>
+</Tabs>
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `perPage` (`$numberOfRecords`) | `int` | Number of records to retrieve per page (default: `50`). |
 | `page` (`$page`) | `int` | Page number to retrieve (default: `1`). |
-| `customer` (`$otherOptions`) | `int` | Filter subscriptions by a specific customer ID. |
+| `customer` (`$otherOptions`) | `string\|int` | Filter subscriptions by customer email, code, or ID. |
 | `plan` (`$otherOptions`) | `int` | Filter subscriptions by a specific plan ID. |
 | `from` (`$otherOptions`) | `string` | Start date filter. |
 | `to` (`$otherOptions`) | `string` | End date filter. |
@@ -102,10 +121,11 @@ Retrieve full details of a specific subscription using its `subscription_code` o
 ```php
 $response = $paystack->subscription->fetch('SUB_vsyqdmlzble3uii');
 
-// Show current billing state and upcoming charge date in your account UI
-$status = $response->data->status;
-$nextPaymentDate = $response->data->next_payment_date;
-$customerEmail = $response->data->customer->email;
+// Display renewal date and billing status on the customer's billing page
+if ($response->status) {
+    $status = $response->data->status;
+    $nextPaymentDate = $response->data->next_payment_date;
+}
 ```
 
 ---
@@ -193,7 +213,7 @@ Generate a self-service link for a customer to update the card on a subscription
         $response = $paystack->subscription->emailManageLink('SUB_vsyqdmlzble3uii');
 
         if ($response->status) {
-            // Paystack dispatches the card update email on your behalf
+            // Let Paystack send the card update link directly to the subscriber
             echo $response->message;
         }
         ```
