@@ -76,7 +76,7 @@ Retrieve a paginated list of subscriptions on your integration. `list()` accepts
         ```php
         // Look up a specific customer's subscription to one plan - usually one subscription item would be returned because paystack dedupe subscriptions on plan
         $response = $paystack->subscription->list(5, 1, [
-        'customer' => 'customer@example.com',
+        'customer' => 1173,
         'plan' => 28,
         ]);
 
@@ -107,7 +107,7 @@ Retrieve a paginated list of subscriptions on your integration. `list()` accepts
 | :--- | :--- | :--- |
 | `perPage` (`$numberOfRecords`) | `int` | Number of records to retrieve per page (default: `50`). |
 | `page` (`$page`) | `int` | Page number to retrieve (default: `1`). |
-| `customer` (`$otherOptions`) | `string\|int` | Filter subscriptions by customer email, code, or ID. |
+| `customer` (`$otherOptions`) | `int` | Filter subscriptions by a specific customer ID. |
 | `plan` (`$otherOptions`) | `int` | Filter subscriptions by a specific plan ID. |
 | `from` (`$otherOptions`) | `string` | Start date filter. |
 | `to` (`$otherOptions`) | `string` | End date filter. |
