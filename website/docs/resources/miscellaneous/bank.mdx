@@ -12,46 +12,55 @@ import TabItem from '@theme/TabItem';
 
 List supported banks, resolve account numbers, and validate customer bank account details via `$paystack->miscellaneous->bank`.
 
+Every method on `$paystack->miscellaneous->bank` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, and `$response->data`).
+
 ## List Supported Banks
 
 Retrieve a list of all banks and financial institutions supported by Paystack for a given country.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response = $paystack->miscellaneous->bank->list([
-    'country' => 'nigeria',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->list([
+        'country' => 'nigeria',
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
-
-```json
-{
-  "status": true,
-  "message": "Banks retrieved",
-  "data": [
-    {
-      "name": "Access Bank",
-      "slug": "access-bank",
-      "code": "044",
-      "longcode": "044150149",
-      "gateway": "emandate",
-      "pay_with_bank": false,
-      "active": true,
-      "is_deleted": false,
-      "country": "Nigeria",
-      "currency": "NGN",
-      "type": "nuban",
-      "id": 1
+        if ($response->status) {
+        // Print bank codes and names to populate a dropdown or lookup table
+        foreach($response->data as $bank) {
+        echo $bank->code . ' - ' . $bank->name . PHP_EOL;
     }
-  ]
-}
-```
+    }
+        ```
 
-  </TabItem>
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
+
+        ```json
+        {
+            "status": true,
+            "message": "Banks retrieved",
+            "data": [
+        {
+            "name": "Access Bank",
+            "slug": "access-bank",
+            "code": "044",
+            "longcode": "044150149",
+            "gateway": "emandate",
+            "pay_with_bank": false,
+            "active": true,
+            "is_deleted": false,
+            "country": "Nigeria",
+            "currency": "NGN",
+            "type": "nuban",
+            "id": 1
+        }
+            ]
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 | Parameter | Type | Description |
@@ -67,31 +76,37 @@ $response = $paystack->miscellaneous->bank->list([
 Verify that an account number belongs to a valid bank account and retrieve the registered account name.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response = $paystack->miscellaneous->bank->resolve([
-    'account_number' => '0123456789',
-    'bank_code' => '058',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->resolve([
+        'account_number' => '0123456789',
+        'bank_code' => '058',
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status) {
+        // Show the resolved account holder name for customer confirmation
+        $accountName = $response->data->account_name;
+        echo $accountName;
+    }
+        ```
 
-```json
-{
-  "status": true,
-  "message": "Account number resolved",
-  "data": {
-    "account_number": "0123456789",
-    "account_name": "JOHN DOE",
-    "bank_id": 9
-  }
-}
-```
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
 
-  </TabItem>
+        ```json
+        {
+            "status": true,
+            "message": "Account number resolved",
+            "data": {
+            "account_number": "0123456789",
+            "account_name": "JOHN DOE",
+            "bank_id": 9
+        }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 :::tip[Test Mode Behavior]
@@ -105,35 +120,41 @@ In Paystack's test environment (`sk_test_...`), account resolution rate-limits l
 Confirm the authenticity of a customer's bank account against government-issued identity records (supported for South African accounts).
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response = $paystack->miscellaneous->bank->validate([
-    'account_name' => 'John Doe',
-    'account_number' => '0123456789',
-    'account_type' => 'personal',
-    'bank_code' => '632005',
-    'country_code' => 'ZA',
-    'document_type' => 'identityNumber',
-    'document_number' => '1234567890123',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->validate([
+        'account_name' => 'John Doe',
+        'account_number' => '0123456789',
+        'account_type' => 'personal',
+        'bank_code' => '632005',
+        'country_code' => 'ZA',
+        'document_type' => 'identityNumber',
+        'document_number' => '1234567890123',
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status) {
+        // Check whether identity verification passed before proceeding
+        $isVerified = $response->data->verified;
+        $message = $response->data->verificationMessage;
+    }
+        ```
 
-```json
-{
-  "status": true,
-  "message": "Personal Account Verification attempted",
-  "data": {
-    "verified": true,
-    "verificationMessage": "Account is verified"
-  }
-}
-```
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
 
-  </TabItem>
+        ```json
+        {
+            "status": true,
+            "message": "Personal Account Verification attempted",
+            "data": {
+            "verified": true,
+            "verificationMessage": "Account is verified"
+        }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 | Parameter | Type | Required | Description |

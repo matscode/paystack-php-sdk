@@ -12,44 +12,51 @@ import TabItem from '@theme/TabItem';
 
 Create and manage recurring billing plans via `$paystack->plan`.
 
+Every method on `$paystack->plan` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ## Create a Plan
 
 Define a new billing plan that customers can be subscribed to at fixed intervals.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response = $paystack->plan->create([
-    'name' => 'Monthly Pro Tier',
-    'interval' => 'monthly',
-    'amount' => 1000000, // NGN 10,000.00 in kobo
-]);
-```
+        ```php
+        $response = $paystack->plan->create([
+        'name' => 'Monthly Pro Tier',
+        'interval' => 'monthly',
+        'amount' => 1000000, // NGN 10,000.00 in kobo
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status) {
+            // Save plan_code to pass when creating customer subscriptions
+            $planCode = $response->data->plan_code;
+        }
+        ```
 
-```json
-{
-  "status": true,
-  "message": "Plan created",
-  "data": {
-    "name": "Monthly Pro Tier",
-    "amount": 1000000,
-    "interval": "monthly",
-    "integration": 463433,
-    "domain": "test",
-    "plan_code": "PLN_gx2wn530m0i3w3m",
-    "send_invoices": true,
-    "send_sms": true,
-    "currency": "NGN",
-    "id": 28
-  }
-}
-```
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
 
-  </TabItem>
+        ```json
+        {
+            "status": true,
+            "message": "Plan created",
+            "data": {
+            "name": "Monthly Pro Tier",
+            "amount": 1000000,
+            "interval": "monthly",
+            "integration": 463433,
+            "domain": "test",
+            "plan_code": "PLN_gx2wn530m0i3w3m",
+            "send_invoices": true,
+            "send_sms": true,
+            "currency": "NGN",
+            "id": 28
+        }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 | Parameter | Type | Required | Description |
@@ -71,6 +78,13 @@ $response = $paystack->plan->list([
     'perPage' => 20,
     'page' => 1,
 ]);
+
+// Print available plans for a quick pricing or admin check
+foreach ($response->data as $plan) {
+    echo $plan->plan_code . ' - ' . $plan->name . ' (' . $plan->amount . ')' . PHP_EOL;
+}
+
+echo 'Total plans: ' . $response->meta->total . PHP_EOL;
 ```
 
 ---
@@ -81,6 +95,11 @@ Retrieve details of a specific plan using its `plan_code` or numeric `id`.
 
 ```php
 $response = $paystack->plan->fetch('PLN_gx2wn530m0i3w3m');
+
+// Read plan terms for display on a checkout or account page
+$planName = $response->data->name;
+$amount = $response->data->amount;
+$interval = $response->data->interval;
 ```
 
 ---
@@ -94,6 +113,11 @@ $response = $paystack->plan->update('PLN_gx2wn530m0i3w3m', [
     'name' => 'Updated Pro Tier',
     'amount' => 1200000,
 ]);
+
+if ($response->status) {
+    // Confirm the update succeeded
+    echo $response->message;
+}
 ```
 
 :::info[Existing Plan Subscribers]

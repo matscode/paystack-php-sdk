@@ -2,7 +2,7 @@
 sidebar_position: 3
 sidebar_label: 'Subscription'
 title: 'Subscription Resource - Paystack PHP SDK'
-description: 'Create, list, fetch, enable, and disable customer subscriptions using the Paystack PHP SDK.'
+description: 'Create, list, fetch, enable, disable, and manage card update links for customer subscriptions using the Paystack PHP SDK.'
 ---
 
 import Tabs from '@theme/Tabs';
@@ -12,44 +12,52 @@ import TabItem from '@theme/TabItem';
 
 Manage customer subscriptions to your recurring billing plans via `$paystack->subscription`.
 
+Every method on `$paystack->subscription` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ## Create a Subscription
 
 Subscribe an existing customer to a billing plan.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response = $paystack->subscription->create([
-    'customer' => 'CUS_xnxdt6s1zg1f4nx',
-    'plan' => 'PLN_gx2wn530m0i3w3m',
-]);
-```
+        ```php
+        $response = $paystack->subscription->create([
+        'customer' => 'CUS_xnxdt6s1zg1f4nx',
+        'plan' => 'PLN_gx2wn530m0i3w3m',
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status) {
+            // Save these identifiers to manage or cancel the subscription later
+            $subscriptionCode = $response->data->subscription_code;
+            $emailToken = $response->data->email_token;
+        }
+        ```
 
-```json
-{
-  "status": true,
-  "message": "Subscription successfully created",
-  "data": {
-    "customer": 1173,
-    "plan": 28,
-    "integration": 463433,
-    "domain": "test",
-    "start": 1459296064,
-    "status": "active",
-    "quantity": 1,
-    "amount": 1000000,
-    "subscription_code": "SUB_vsyqdmlzble3uii",
-    "email_token": "d7gofp6yppn3qz7",
-    "id": 9
-  }
-}
-```
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
 
-  </TabItem>
+        ```json
+        {
+            "status": true,
+            "message": "Subscription successfully created",
+            "data": {
+                "customer": 1173,
+                "plan": 28,
+                "integration": 463433,
+                "domain": "test",
+                "start": 1459296064,
+                "status": "active",
+                "quantity": 1,
+                "amount": 1000000,
+                "subscription_code": "SUB_vsyqdmlzble3uii",
+                "email_token": "d7gofp6yppn3qz7",
+                "id": 9
+            }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 :::info[Authorization Requirement]
@@ -60,21 +68,30 @@ The customer must already have a reusable card authorization on your integration
 
 ## List Subscriptions
 
-Retrieve a paginated list of subscriptions on your integration.
+Retrieve a paginated list of subscriptions on your integration. `list()` accepts `$numberOfRecords` (default `50`), `$page` (default `1`), and an optional `$otherOptions` array for extra query filters.
 
 ```php
-$response = $paystack->subscription->list([
-    'perPage' => 20,
-    'page' => 1,
+$response = $paystack->subscription->list(20, 1, [
+    'customer' => 1173,
+    'plan' => 28,
 ]);
+
+// Print each subscription code and status for a quick admin overview
+foreach ($response->data as $subscription) {
+    echo $subscription->subscription_code . ' - ' . $subscription->status . PHP_EOL;
+}
+
+echo 'Total matching subscriptions: ' . $response->meta->total . PHP_EOL;
 ```
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
-| `perPage` | `int` | Number of records to retrieve per page (default: `50`). |
-| `page` | `int` | Page number to retrieve (default: `1`). |
-| `customer` | `int` | Filter subscriptions by a specific customer ID. |
-| `plan` | `int` | Filter subscriptions by a specific plan ID. |
+| `perPage` (`$numberOfRecords`) | `int` | Number of records to retrieve per page (default: `50`). |
+| `page` (`$page`) | `int` | Page number to retrieve (default: `1`). |
+| `customer` (`$otherOptions`) | `int` | Filter subscriptions by a specific customer ID. |
+| `plan` (`$otherOptions`) | `int` | Filter subscriptions by a specific plan ID. |
+| `from` (`$otherOptions`) | `string` | Start date filter. |
+| `to` (`$otherOptions`) | `string` | End date filter. |
 
 ---
 
@@ -84,6 +101,11 @@ Retrieve full details of a specific subscription using its `subscription_code` o
 
 ```php
 $response = $paystack->subscription->fetch('SUB_vsyqdmlzble3uii');
+
+// Show current billing state and upcoming charge date in your account UI
+$status = $response->data->status;
+$nextPaymentDate = $response->data->next_payment_date;
+$customerEmail = $response->data->customer->email;
 ```
 
 ---
@@ -93,28 +115,88 @@ $response = $paystack->subscription->fetch('SUB_vsyqdmlzble3uii');
 Activate a paused subscription or cancel an active one using its `subscription_code` and `email_token`.
 
 <Tabs>
-  <TabItem value="enable" label="Enable Subscription" default>
+    <TabItem default label="Enable Subscription" value="enable">
 
-```php
-$response = $paystack->subscription->enable([
-    'code' => 'SUB_vsyqdmlzble3uii',
-    'token' => 'd7gofp6yppn3qz7',
-]);
-```
+        ```php
+        $response = $paystack->subscription->enable([
+        'code' => 'SUB_vsyqdmlzble3uii',
+        'token' => 'd7gofp6yppn3qz7',
+        ]);
 
-  </TabItem>
-  <TabItem value="disable" label="Disable Subscription">
+        if ($response->status) {
+            // Confirm reactivation back to the caller or UI
+            echo $response->message;
+        }
+        ```
 
-```php
-$response = $paystack->subscription->disable([
-    'code' => 'SUB_vsyqdmlzble3uii',
-    'token' => 'd7gofp6yppn3qz7',
-]);
-```
+    </TabItem>
+    <TabItem label="Disable Subscription" value="disable">
 
-  </TabItem>
+        ```php
+        $response = $paystack->subscription->disable([
+        'code' => 'SUB_vsyqdmlzble3uii',
+        'token' => 'd7gofp6yppn3qz7',
+        ]);
+
+        if ($response->status) {
+            // Confirm cancellation back to the caller or UI
+            echo $response->message;
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 :::tip[Store the Email Token]
 Paystack returns `email_token` when you create or fetch a subscription. Save this token alongside `subscription_code` in your database so your backend can programmatically enable or cancel subscriptions without manual dashboard intervention.
 :::
+
+---
+
+## Manage Subscription Card Link
+
+Generate a self-service link for a customer to update the card on a subscription, or ask Paystack to email that link directly to the customer.
+
+<Tabs>
+    <TabItem default label="Redirect to Link" value="redirect">
+
+        ```php
+        $response = $paystack->subscription->generateManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Send the customer straight to Paystack's card update page
+            header('Location: ' . $response->data->link);
+            exit;
+        }
+        ```
+
+    </TabItem>
+    <TabItem label="Send Link via Email" value="mail">
+
+        ```php
+        $response = $paystack->subscription->generateManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Starter example: send the generated link yourself with PHP mail()
+            $to = 'customer@example.com';
+            $subject = 'Update your subscription card';
+            $message = 'Update your card here: ' . $response->data->link;
+
+            mail($to, $subject, $message);
+        }
+        ```
+
+    </TabItem>
+    <TabItem label="Paystack Email Link" value="paystack-email">
+
+        ```php
+        $response = $paystack->subscription->emailManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Paystack dispatches the card update email on your behalf
+            echo $response->message;
+        }
+        ```
+
+    </TabItem>
+</Tabs>
