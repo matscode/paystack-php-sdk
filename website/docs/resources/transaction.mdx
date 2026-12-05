@@ -12,37 +12,48 @@ import TabItem from '@theme/TabItem';
 
 Accept payments, verify transaction statuses, and retrieve transaction history via `$paystack->transaction`.
 
+Every method on `$paystack->transaction` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ## Initialize a Transaction
 
 Start a payment session and retrieve an authorization URL to redirect your customer to Paystack's checkout.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response =$paystack->transaction->initialize([
-    'email' => 'customer@example.com',
-    'amount' => 500000, // NGN 5,000.00 in kobo
-    'callback_url' => 'https://example.com/payment/callback',
-]);
-```
+        ```php
+        $response = $paystack->transaction->initialize([
+        'email' => 'customer@example.com',
+        'amount' => 500000, // NGN 5,000.00 in kobo
+        'callback_url' => 'https://example.com/payment/callback',
+        ]);
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status) {
+            // Save the reference to correlate the pending order before redirecting
+            $reference = $response->data->reference;
 
-```json
-{
-  "status": true,
-  "message": "Authorization URL created",
-  "data": {
-    "authorization_url": "https://checkout.paystack.com/0peioxfhpn",
-    "access_code": "0peioxfhpn",
-    "reference": "7PVGX8MEk85tgeEpVDtD"
-  }
-}
-```
+            // Send the customer straight to Paystack's hosted checkout page
+            header('Location: ' . $response->data->authorization_url);
+            exit;
+        }
+        ```
 
-  </TabItem>
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
+
+        ```json
+        {
+            "status": true,
+            "message": "Authorization URL created",
+            "data": {
+                "authorization_url": "https://checkout.paystack.com/0peioxfhpn",
+                "access_code": "0peioxfhpn",
+                "reference": "7PVGX8MEk85tgeEpVDtD"
+            }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 :::info[Amount Calculation]
@@ -56,31 +67,37 @@ The `amount` parameter must be passed in the **lowest currency denomination** (k
 Confirm the final status of a transaction using its unique reference after the customer completes checkout or via webhook.
 
 <Tabs>
-  <TabItem value="php" label="PHP Request" default>
+    <TabItem default label="PHP Request" value="php">
 
-```php
-$response =$paystack->transaction->verify('7PVGX8MEk85tgeEpVDtD');
-```
+        ```php
+        $response = $paystack->transaction->verify('7PVGX8MEk85tgeEpVDtD');
 
-  </TabItem>
-  <TabItem value="json" label="Sample Response">
+        if ($response->status && $response->data->status === 'success') {
+            // Confirm payment amount matches the expected order total before fulfilling
+            $paidAmount = $response->data->amount;
+            $reference = $response->data->reference;
+        }
+        ```
 
-```json
-{
-  "status": true,
-  "message": "Verification successful",
-  "data": {
-    "id": 2009945086,
-    "status": "success",
-    "reference": "7PVGX8MEk85tgeEpVDtD",
-    "amount": 500000,
-    "currency": "NGN",
-    "channel": "card"
-  }
-}
-```
+    </TabItem>
+    <TabItem label="Sample Response" value="json">
 
-  </TabItem>
+        ```json
+        {
+            "status": true,
+            "message": "Verification successful",
+            "data": {
+                "id": 2009945086,
+                "status": "success",
+                "reference": "7PVGX8MEk85tgeEpVDtD",
+                "amount": 500000,
+                "currency": "NGN",
+                "channel": "card"
+            }
+        }
+        ```
+
+    </TabItem>
 </Tabs>
 
 :::warning[Always Verify Server-Side]
@@ -94,10 +111,17 @@ Never rely solely on frontend redirect callbacks to fulfill orders. Always call 
 Retrieve a paginated list of transactions carried out on your integration.
 
 ```php
-$response =$paystack->transaction->list([
+$response = $paystack->transaction->list([
     'perPage' => 20,
     'page' => 1,
 ]);
+
+// Print each transaction reference and status for a quick ledger check
+foreach ($response->data as $transaction) {
+    echo $transaction->reference . ' - ' . $transaction->status . PHP_EOL;
+}
+
+echo 'Total matching transactions: ' . $response->meta->total . PHP_EOL;
 ```
 
 | Parameter | Type | Description |
@@ -114,5 +138,10 @@ $response =$paystack->transaction->list([
 Get full details of a specific transaction using its numeric Paystack transaction ID.
 
 ```php
-$response =$paystack->transaction->fetch(2009945086);
+$response = $paystack->transaction->fetch(2009945086);
+
+// Read key transaction details for order lookup or support debugging
+$reference = $response->data->reference;
+$status = $response->data->status;
+$amount = $response->data->amount;
 ```
