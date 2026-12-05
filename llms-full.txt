@@ -71,42 +71,51 @@ import TabItem from '@theme/TabItem';
 
 List supported banks, resolve account numbers, and validate customer bank account details via `$paystack->miscellaneous->bank`.
 
+Every method on `$paystack->miscellaneous->bank` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, and `$response->data`).
+
 ### List Supported Banks
 
 Retrieve a list of all banks and financial institutions supported by Paystack for a given country.
 
 **PHP Request**
 
-```php
-$response = $paystack->miscellaneous->bank->list([
-    'country' => 'nigeria',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->list([
+        'country' => 'nigeria',
+        ]);
+
+        if ($response->status) {
+        // Print bank codes and names to populate a dropdown or lookup table
+        foreach($response->data as $bank) {
+        echo $bank->code . ' - ' . $bank->name . PHP_EOL;
+    }
+    }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Banks retrieved",
-  "data": [
-    {
-      "name": "Access Bank",
-      "slug": "access-bank",
-      "code": "044",
-      "longcode": "044150149",
-      "gateway": "emandate",
-      "pay_with_bank": false,
-      "active": true,
-      "is_deleted": false,
-      "country": "Nigeria",
-      "currency": "NGN",
-      "type": "nuban",
-      "id": 1
-    }
-  ]
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Banks retrieved",
+            "data": [
+        {
+            "name": "Access Bank",
+            "slug": "access-bank",
+            "code": "044",
+            "longcode": "044150149",
+            "gateway": "emandate",
+            "pay_with_bank": false,
+            "active": true,
+            "is_deleted": false,
+            "country": "Nigeria",
+            "currency": "NGN",
+            "type": "nuban",
+            "id": 1
+        }
+            ]
+        }
+        ```
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
@@ -122,26 +131,32 @@ Verify that an account number belongs to a valid bank account and retrieve the r
 
 **PHP Request**
 
-```php
-$response = $paystack->miscellaneous->bank->resolve([
-    'account_number' => '0123456789',
-    'bank_code' => '058',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->resolve([
+        'account_number' => '0123456789',
+        'bank_code' => '058',
+        ]);
+
+        if ($response->status) {
+        // Show the resolved account holder name for customer confirmation
+        $accountName = $response->data->account_name;
+        echo $accountName;
+    }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Account number resolved",
-  "data": {
-    "account_number": "0123456789",
-    "account_name": "JOHN DOE",
-    "bank_id": 9
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Account number resolved",
+            "data": {
+            "account_number": "0123456789",
+            "account_name": "JOHN DOE",
+            "bank_id": 9
+        }
+        }
+        ```
 
 :::tip[Test Mode Behavior]
 In Paystack's test environment (`sk_test_...`), account resolution rate-limits live bank lookups. Use Paystack's test bank code `001` with any 10-digit account number during local development to avoid hitting daily test resolution caps.
@@ -155,30 +170,36 @@ Confirm the authenticity of a customer's bank account against government-issued 
 
 **PHP Request**
 
-```php
-$response = $paystack->miscellaneous->bank->validate([
-    'account_name' => 'John Doe',
-    'account_number' => '0123456789',
-    'account_type' => 'personal',
-    'bank_code' => '632005',
-    'country_code' => 'ZA',
-    'document_type' => 'identityNumber',
-    'document_number' => '1234567890123',
-]);
-```
+        ```php
+        $response = $paystack->miscellaneous->bank->validate([
+        'account_name' => 'John Doe',
+        'account_number' => '0123456789',
+        'account_type' => 'personal',
+        'bank_code' => '632005',
+        'country_code' => 'ZA',
+        'document_type' => 'identityNumber',
+        'document_number' => '1234567890123',
+        ]);
+
+        if ($response->status) {
+        // Check whether identity verification passed before proceeding
+        $isVerified = $response->data->verified;
+        $message = $response->data->verificationMessage;
+    }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Personal Account Verification attempted",
-  "data": {
-    "verified": true,
-    "verificationMessage": "Account is verified"
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Personal Account Verification attempted",
+            "data": {
+            "verified": true,
+            "verificationMessage": "Account is verified"
+        }
+        }
+        ```
 
 | Parameter | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
@@ -297,40 +318,47 @@ import TabItem from '@theme/TabItem';
 
 Create and manage recurring billing plans via `$paystack->plan`.
 
+Every method on `$paystack->plan` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ### Create a Plan
 
 Define a new billing plan that customers can be subscribed to at fixed intervals.
 
 **PHP Request**
 
-```php
-$response = $paystack->plan->create([
-    'name' => 'Monthly Pro Tier',
-    'interval' => 'monthly',
-    'amount' => 1000000, // NGN 10,000.00 in kobo
-]);
-```
+        ```php
+        $response = $paystack->plan->create([
+        'name' => 'Monthly Pro Tier',
+        'interval' => 'monthly',
+        'amount' => 1000000, // NGN 10,000.00 in kobo
+        ]);
+
+        if ($response->status) {
+            // Save plan_code to pass when creating customer subscriptions
+            $planCode = $response->data->plan_code;
+        }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Plan created",
-  "data": {
-    "name": "Monthly Pro Tier",
-    "amount": 1000000,
-    "interval": "monthly",
-    "integration": 463433,
-    "domain": "test",
-    "plan_code": "PLN_gx2wn530m0i3w3m",
-    "send_invoices": true,
-    "send_sms": true,
-    "currency": "NGN",
-    "id": 28
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Plan created",
+            "data": {
+            "name": "Monthly Pro Tier",
+            "amount": 1000000,
+            "interval": "monthly",
+            "integration": 463433,
+            "domain": "test",
+            "plan_code": "PLN_gx2wn530m0i3w3m",
+            "send_invoices": true,
+            "send_sms": true,
+            "currency": "NGN",
+            "id": 28
+        }
+        }
+        ```
 
 | Parameter | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
@@ -351,6 +379,13 @@ $response = $paystack->plan->list([
     'perPage' => 20,
     'page' => 1,
 ]);
+
+// Print available plans for a quick pricing or admin check
+foreach ($response->data as $plan) {
+    echo $plan->plan_code . ' - ' . $plan->name . ' (' . $plan->amount . ')' . PHP_EOL;
+}
+
+echo 'Total plans: ' . $response->meta->total . PHP_EOL;
 ```
 
 ---
@@ -361,6 +396,11 @@ Retrieve details of a specific plan using its `plan_code` or numeric `id`.
 
 ```php
 $response = $paystack->plan->fetch('PLN_gx2wn530m0i3w3m');
+
+// Read plan terms for display on a checkout or account page
+$planName = $response->data->name;
+$amount = $response->data->amount;
+$interval = $response->data->interval;
 ```
 
 ---
@@ -374,6 +414,11 @@ $response = $paystack->plan->update('PLN_gx2wn530m0i3w3m', [
     'name' => 'Updated Pro Tier',
     'amount' => 1200000,
 ]);
+
+if ($response->status) {
+    // Confirm the update succeeded
+    echo $response->message;
+}
 ```
 
 :::info[Existing Plan Subscribers]
@@ -391,40 +436,48 @@ import TabItem from '@theme/TabItem';
 
 Manage customer subscriptions to your recurring billing plans via `$paystack->subscription`.
 
+Every method on `$paystack->subscription` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ### Create a Subscription
 
 Subscribe an existing customer to a billing plan.
 
 **PHP Request**
 
-```php
-$response = $paystack->subscription->create([
-    'customer' => 'CUS_xnxdt6s1zg1f4nx',
-    'plan' => 'PLN_gx2wn530m0i3w3m',
-]);
-```
+        ```php
+        $response = $paystack->subscription->create([
+        'customer' => 'CUS_xnxdt6s1zg1f4nx',
+        'plan' => 'PLN_gx2wn530m0i3w3m',
+        ]);
+
+        if ($response->status) {
+            // Save these identifiers to manage or cancel the subscription later
+            $subscriptionCode = $response->data->subscription_code;
+            $emailToken = $response->data->email_token;
+        }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Subscription successfully created",
-  "data": {
-    "customer": 1173,
-    "plan": 28,
-    "integration": 463433,
-    "domain": "test",
-    "start": 1459296064,
-    "status": "active",
-    "quantity": 1,
-    "amount": 1000000,
-    "subscription_code": "SUB_vsyqdmlzble3uii",
-    "email_token": "d7gofp6yppn3qz7",
-    "id": 9
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Subscription successfully created",
+            "data": {
+                "customer": 1173,
+                "plan": 28,
+                "integration": 463433,
+                "domain": "test",
+                "start": 1459296064,
+                "status": "active",
+                "quantity": 1,
+                "amount": 1000000,
+                "subscription_code": "SUB_vsyqdmlzble3uii",
+                "email_token": "d7gofp6yppn3qz7",
+                "id": 9
+            }
+        }
+        ```
 
 :::info[Authorization Requirement]
 The customer must already have a reusable card authorization on your integration before you can create a subscription directly. If multiple authorizations exist, you can pass an optional `authorization` code in the payload.
@@ -434,21 +487,44 @@ The customer must already have a reusable card authorization on your integration
 
 ### List Subscriptions
 
-Retrieve a paginated list of subscriptions on your integration.
+Retrieve a paginated list of subscriptions on your integration. `list()` accepts `$numberOfRecords` (default `50`), `$page` (default `1`), and an optional `$otherOptions` array for extra query filters.
 
-```php
-$response = $paystack->subscription->list([
-    'perPage' => 20,
-    'page' => 1,
-]);
-```
+**Filter by Customer & Plan**
+
+        ```php
+        // Look up a specific customer's subscription to one plan - usually one subscription item would be returned because paystack dedupe subscriptions on plan
+        $response = $paystack->subscription->list(5, 1, [
+        'customer' => 1173,
+        'plan' => 28,
+        ]);
+
+        if ($response->status && count($response->data) > 0) {
+            $subscription = $response->data[0];
+            $isActive = $subscription->status === 'active';
+        }
+        ```
+
+**Paginated Overview**
+
+        ```php
+        $response = $paystack->subscription->list(20, 1);
+
+        // List subscription codes and statuses for a support or billing check
+        foreach ($response->data as $subscription) {
+            echo $subscription->subscription_code . ' (' . $subscription->status . ')' . PHP_EOL;
+        }
+
+        echo 'Total matching subscriptions: ' . $response->meta->total . PHP_EOL;
+        ```
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
-| `perPage` | `int` | Number of records to retrieve per page (default: `50`). |
-| `page` | `int` | Page number to retrieve (default: `1`). |
-| `customer` | `int` | Filter subscriptions by a specific customer ID. |
-| `plan` | `int` | Filter subscriptions by a specific plan ID. |
+| `perPage` (`$numberOfRecords`) | `int` | Number of records to retrieve per page (default: `50`). |
+| `page` (`$page`) | `int` | Page number to retrieve (default: `1`). |
+| `customer` (`$otherOptions`) | `int` | Filter subscriptions by a specific customer ID. |
+| `plan` (`$otherOptions`) | `int` | Filter subscriptions by a specific plan ID. |
+| `from` (`$otherOptions`) | `string` | Start date filter. |
+| `to` (`$otherOptions`) | `string` | End date filter. |
 
 ---
 
@@ -458,6 +534,12 @@ Retrieve full details of a specific subscription using its `subscription_code` o
 
 ```php
 $response = $paystack->subscription->fetch('SUB_vsyqdmlzble3uii');
+
+// Display renewal date and billing status on the customer's billing page
+if ($response->status) {
+    $status = $response->data->status;
+    $nextPaymentDate = $response->data->next_payment_date;
+}
 ```
 
 ---
@@ -468,25 +550,79 @@ Activate a paused subscription or cancel an active one using its `subscription_c
 
 **Enable Subscription**
 
-```php
-$response = $paystack->subscription->enable([
-    'code' => 'SUB_vsyqdmlzble3uii',
-    'token' => 'd7gofp6yppn3qz7',
-]);
-```
+        ```php
+        $response = $paystack->subscription->enable([
+        'code' => 'SUB_vsyqdmlzble3uii',
+        'token' => 'd7gofp6yppn3qz7',
+        ]);
+
+        if ($response->status) {
+            // Confirm reactivation back to the caller or UI
+            echo $response->message;
+        }
+        ```
 
 **Disable Subscription**
 
-```php
-$response = $paystack->subscription->disable([
-    'code' => 'SUB_vsyqdmlzble3uii',
-    'token' => 'd7gofp6yppn3qz7',
-]);
-```
+        ```php
+        $response = $paystack->subscription->disable([
+        'code' => 'SUB_vsyqdmlzble3uii',
+        'token' => 'd7gofp6yppn3qz7',
+        ]);
+
+        if ($response->status) {
+            // Confirm cancellation back to the caller or UI
+            echo $response->message;
+        }
+        ```
 
 :::tip[Store the Email Token]
 Paystack returns `email_token` when you create or fetch a subscription. Save this token alongside `subscription_code` in your database so your backend can programmatically enable or cancel subscriptions without manual dashboard intervention.
 :::
+
+---
+
+### Manage Subscription Card Link
+
+Generate a self-service link for a customer to update the card on a subscription, or ask Paystack to email that link directly to the customer.
+
+**Redirect to Link**
+
+        ```php
+        $response = $paystack->subscription->generateManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Send the customer straight to Paystack's card update page
+            header('Location: ' . $response->data->link);
+            exit;
+        }
+        ```
+
+**Send Link via Email**
+
+        ```php
+        $response = $paystack->subscription->generateManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Starter example: send the generated link yourself with PHP mail()
+            $to = 'customer@example.com';
+            $subject = 'Update your subscription card';
+            $message = 'Update your card here: ' . $response->data->link;
+
+            mail($to, $subject, $message);
+        }
+        ```
+
+**Paystack Email Link**
+
+        ```php
+        $response = $paystack->subscription->emailManageLink('SUB_vsyqdmlzble3uii');
+
+        if ($response->status) {
+            // Let Paystack send the card update link directly to the subscriber
+            echo $response->message;
+        }
+        ```
 
 ---
 
@@ -499,33 +635,44 @@ import TabItem from '@theme/TabItem';
 
 Accept payments, verify transaction statuses, and retrieve transaction history via `$paystack->transaction`.
 
+Every method on `$paystack->transaction` returns a `stdClass` object decoded from Paystack's JSON response, so you read fields using object property syntax (`$response->status`, `$response->message`, `$response->data`, and `$response->meta` on paginated lists).
+
 ### Initialize a Transaction
 
 Start a payment session and retrieve an authorization URL to redirect your customer to Paystack's checkout.
 
 **PHP Request**
 
-```php
-$response =$paystack->transaction->initialize([
-    'email' => 'customer@example.com',
-    'amount' => 500000, // NGN 5,000.00 in kobo
-    'callback_url' => 'https://example.com/payment/callback',
-]);
-```
+        ```php
+        $response = $paystack->transaction->initialize([
+        'email' => 'customer@example.com',
+        'amount' => 500000, // NGN 5,000.00 in kobo
+        'callback_url' => 'https://example.com/payment/callback',
+        ]);
+
+        if ($response->status) {
+            // Save the reference to correlate the pending order before redirecting
+            $reference = $response->data->reference;
+
+            // Send the customer straight to Paystack's hosted checkout page
+            header('Location: ' . $response->data->authorization_url);
+            exit;
+        }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Authorization URL created",
-  "data": {
-    "authorization_url": "https://checkout.paystack.com/0peioxfhpn",
-    "access_code": "0peioxfhpn",
-    "reference": "7PVGX8MEk85tgeEpVDtD"
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Authorization URL created",
+            "data": {
+                "authorization_url": "https://checkout.paystack.com/0peioxfhpn",
+                "access_code": "0peioxfhpn",
+                "reference": "7PVGX8MEk85tgeEpVDtD"
+            }
+        }
+        ```
 
 :::info[Amount Calculation]
 The `amount` parameter must be passed in the **lowest currency denomination** (kobo for NGN, pesewas for GHS, cents for USD/ZAR). For example, pass `500000` for NGN 5,000.00.
@@ -539,26 +686,32 @@ Confirm the final status of a transaction using its unique reference after the c
 
 **PHP Request**
 
-```php
-$response =$paystack->transaction->verify('7PVGX8MEk85tgeEpVDtD');
-```
+        ```php
+        $response = $paystack->transaction->verify('7PVGX8MEk85tgeEpVDtD');
+
+        if ($response->status && $response->data->status === 'success') {
+            // Confirm payment amount matches the expected order total before fulfilling
+            $paidAmount = $response->data->amount;
+            $reference = $response->data->reference;
+        }
+        ```
 
 **Sample Response**
 
-```json
-{
-  "status": true,
-  "message": "Verification successful",
-  "data": {
-    "id": 2009945086,
-    "status": "success",
-    "reference": "7PVGX8MEk85tgeEpVDtD",
-    "amount": 500000,
-    "currency": "NGN",
-    "channel": "card"
-  }
-}
-```
+        ```json
+        {
+            "status": true,
+            "message": "Verification successful",
+            "data": {
+                "id": 2009945086,
+                "status": "success",
+                "reference": "7PVGX8MEk85tgeEpVDtD",
+                "amount": 500000,
+                "currency": "NGN",
+                "channel": "card"
+            }
+        }
+        ```
 
 :::warning[Always Verify Server-Side]
 Never rely solely on frontend redirect callbacks to fulfill orders. Always call `$paystack->transaction->verify($reference)` on your server and check that `$response->data->status === 'success'` and the returned `amount` matches your expected order total.
@@ -571,10 +724,17 @@ Never rely solely on frontend redirect callbacks to fulfill orders. Always call 
 Retrieve a paginated list of transactions carried out on your integration.
 
 ```php
-$response =$paystack->transaction->list([
+$response = $paystack->transaction->list([
     'perPage' => 20,
     'page' => 1,
 ]);
+
+// Print each transaction reference and status for a quick ledger check
+foreach ($response->data as $transaction) {
+    echo $transaction->reference . ' - ' . $transaction->status . PHP_EOL;
+}
+
+echo 'Total matching transactions: ' . $response->meta->total . PHP_EOL;
 ```
 
 | Parameter | Type | Description |
@@ -591,7 +751,12 @@ $response =$paystack->transaction->list([
 Get full details of a specific transaction using its numeric Paystack transaction ID.
 
 ```php
-$response =$paystack->transaction->fetch(2009945086);
+$response = $paystack->transaction->fetch(2009945086);
+
+// Read key transaction details for order lookup or support debugging
+$reference = $response->data->reference;
+$status = $response->data->status;
+$amount = $response->data->amount;
 ```
 
 ---
